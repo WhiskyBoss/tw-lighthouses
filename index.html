@@ -1,0 +1,81 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>🗼 台灣燈塔大全</title><meta name="description" content="從鵝鑾鼻、富貴角到東莒、太平島：全台燈塔地圖與清單，依開放狀態、地區篩選，依年份／塔高排序，還有集章挑戰與徽章。">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>:root{--c1:#0c4a6e;--c2:#0284c7;--bg:#eff6ff;--soft:#e0f2fe}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif;background:var(--bg);color:#222;line-height:1.55}
+header{background:linear-gradient(135deg,var(--c1),var(--c2));color:#fff;padding:28px 18px 22px;text-align:center}
+header h1{margin:0;font-size:clamp(26px,6vw,42px)}header p{opacity:.92;margin:8px auto;max-width:760px}
+.wrap{max-width:1180px;margin:auto;padding:16px}
+.stats{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:14px 0}.stat{background:#fff;border-radius:14px;padding:10px 16px;box-shadow:0 2px 10px #0001;text-align:center;min-width:105px}.stat b{font-size:22px;color:var(--c1);display:block}
+.panel{background:#fff;border-radius:16px;padding:16px;box-shadow:0 2px 12px #0001;margin:14px 0}
+.filters{display:flex;gap:10px;flex-wrap:wrap}.filters label{flex:1 1 150px;font-size:14px;font-weight:700}.filters select,.filters input{width:100%;padding:10px;border:1px solid #ccc;border-radius:10px;margin-top:4px;font-size:16px;background:#fff}
+#map{height:380px;border-radius:16px;overflow:hidden;background:#dce9e2;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;z-index:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(265px,1fr));gap:14px}
+.card{background:#fff;border-radius:16px;padding:16px;box-shadow:0 2px 10px #0001;border-top:5px solid var(--c2)}
+.card h3{margin:4px 0 8px;font-size:20px}.tag{display:inline-block;background:var(--soft);color:var(--c1);border-radius:999px;padding:2px 10px;font-size:13px;font-weight:700;margin:2px}
+.meta{color:#555;font-size:14px}.card p{margin:8px 0}
+button{cursor:pointer;border:0;border-radius:10px;padding:9px 14px;background:var(--c1);color:#fff;font-weight:700;font-size:15px}
+button.alt{background:#eee;color:#333}button.on{background:var(--c2)}
+.bar{height:16px;background:#e8e8e8;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--c1),var(--c2));width:0}
+footer{text-align:center;color:#666;font-size:13px;padding:28px 18px;max-width:900px;margin:auto}
+.route{border-left:5px solid var(--c2);padding:6px 12px;margin:12px 0;background:#fafafa;border-radius:0 12px 12px 0}
+@media(max-width:600px){#map{height:300px}.wrap{padding:10px}}
+</style></head><body>
+<header><h1>🗼 台灣燈塔大全</h1><p>從鵝鑾鼻、富貴角到東莒、太平島：全台燈塔地圖與清單，依開放狀態、地區篩選，依年份／塔高排序，還有集章挑戰與徽章。</p></header><main class="wrap"><div class="stats" id="stats"></div>
+<section class="panel"><div class="filters">
+<label>開放狀態<select id="f-open"><option value="">全部</option><option value="1">✅ 開放參觀</option><option value="0">🚫 不開放</option></select></label>
+<label>地區<select id="f-region"></select></label>
+<label>排序<select id="f-sort"><option value="year">依建造年份（舊→新）</option><option value="height">依塔高（高→低）</option><option value="range">依光程（遠→近）</option></select></label>
+<label>搜尋<input id="f-q" type="search" placeholder="燈塔名稱、縣市…"></label></div>
+<p class="meta" id="count"></p><div id="map" aria-label="燈塔地圖"></div>
+<p class="meta">地圖圖磚 © OpenStreetMap contributors；座標為約略位置。太平島、東沙島距離本島遙遠，地圖預設視野未涵蓋。</p></section>
+<section class="panel"><h2>🗼 集章挑戰</h2><div class="bar"><i id="prog"></i></div><p id="prog-text"></p><p id="badge"></p>
+<button class="alt" id="clear-stamps">清除集章紀錄</button></section>
+<div class="grid" id="cards"></div>
+<footer>⚠️ 免責聲明：本站為非營利教育／資訊用途；燈塔年份、塔高與光程為彙整約略資料，開放時間與參觀規定以交通部航港局公告為準。離島與軍事管制燈塔請勿擅闖。集章紀錄僅儲存在您的瀏覽器（localStorage），不會上傳。</footer></main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>const DATA=[{"id": 0, "name": "鵝鑾鼻燈塔", "county": "屏東縣恆春鎮", "region": "南部", "lat": 21.902, "lng": 120.852, "year": 1883, "height": 21.4, "range_nm": 27.2, "open": true, "features": "台灣最南端，武裝燈塔，白色圓塔與砲台遺跡，台灣八景之一。"}, {"id": 1, "name": "富貴角燈塔", "county": "新北市石門區", "region": "北部", "lat": 25.299, "lng": 121.536, "year": 1897, "height": 14.3, "range_nm": 26.8, "open": true, "features": "台灣最北端，黑白相間八角塔，富貴角公園內。"}, {"id": 2, "name": "鼻頭角燈塔", "county": "新北市瑞芳區", "region": "北部", "lat": 25.128, "lng": 122.092, "year": 1896, "height": 12.3, "range_nm": 26.8, "open": false, "features": "鼻頭角步道旁，園區不開放參觀，可遠眺。"}, {"id": 3, "name": "三貂角燈塔", "county": "新北市貢寮區", "region": "北部", "lat": 25.008, "lng": 122.002, "year": 1935, "height": 16.5, "range_nm": 24.5, "open": true, "features": "台灣最東端，白色圓塔與愛心裝置，迎曙光勝地。"}, {"id": 4, "name": "基隆燈塔", "county": "基隆市中山區", "region": "北部", "lat": 25.156, "lng": 121.746, "year": 1900, "height": 11.0, "range_nm": 25.2, "open": true, "features": "基隆港西岸，白色圓塔俯瞰港區。"}, {"id": 5, "name": "野柳燈塔", "county": "新北市萬里區", "region": "北部", "lat": 25.207, "lng": 121.69, "year": 1967, "height": 11.3, "range_nm": 13.0, "open": false, "features": "野柳岬角燈杆式燈塔，園區不開放。"}, {"id": 6, "name": "淡水港燈塔", "county": "新北市淡水區", "region": "北部", "lat": 25.183, "lng": 121.414, "year": 1977, "height": 11.2, "range_nm": 13.0, "open": false, "features": "淡水第二漁港旁，港區燈塔不開放參觀。"}, {"id": 7, "name": "白沙岬燈塔", "county": "桃園市觀音區", "region": "北部", "lat": 25.04, "lng": 121.074, "year": 1901, "height": 27.7, "range_nm": 25.7, "open": true, "features": "紅磚造圓塔，園區有百年雞蛋花與日式宿舍。"}, {"id": 8, "name": "高美燈塔", "county": "臺中市清水區", "region": "中部", "lat": 24.312, "lng": 120.548, "year": 1967, "height": 34.4, "range_nm": 18.0, "open": true, "features": "紅白相間八角塔，高美濕地旁，已停用轉型觀光。"}, {"id": 9, "name": "芳苑燈塔", "county": "彰化縣芳苑鄉", "region": "中部", "lat": 23.925, "lng": 120.322, "year": 1983, "height": 37.4, "range_nm": 15.7, "open": true, "features": "黑白相間八角塔，台灣最高燈塔之一，王功漁港旁。"}, {"id": 10, "name": "安平燈塔", "county": "臺南市安平區", "region": "南部", "lat": 23.001, "lng": 120.148, "year": 1966, "height": 23.4, "range_nm": 15.2, "open": true, "features": "安平港旁白色八角塔，原建於1890年後遷建。"}, {"id": 11, "name": "高雄燈塔", "county": "高雄市旗津區", "region": "南部", "lat": 22.615, "lng": 120.265, "year": 1918, "height": 15.2, "range_nm": 25.2, "open": true, "features": "旗后山上白色八角塔，俯瞰高雄港與西子灣，夜間開放。"}, {"id": 12, "name": "琉球嶼燈塔", "county": "屏東縣琉球鄉", "region": "離島", "lat": 22.331, "lng": 120.371, "year": 1929, "height": 12.5, "range_nm": 14.3, "open": false, "features": "小琉球白色圓塔，園區不開放，可外圍觀賞。"}, {"id": 13, "name": "蘇澳燈塔", "county": "宜蘭縣蘇澳鎮", "region": "北部", "lat": 24.595, "lng": 121.87, "year": 1927, "height": 7.9, "range_nm": 14.3, "open": false, "features": "蘇澳港旁小型燈塔，港區不開放。"}, {"id": 14, "name": "奇萊鼻燈塔", "county": "花蓮縣花蓮市", "region": "東部", "lat": 24.016, "lng": 121.631, "year": 1931, "height": 13.4, "range_nm": 14.8, "open": false, "features": "花蓮港北側，黑白相間，園區不開放。"}, {"id": 15, "name": "花蓮港燈塔", "county": "花蓮縣花蓮市", "region": "東部", "lat": 23.975, "lng": 121.62, "year": 1963, "height": 28.4, "range_nm": 26.8, "open": false, "features": "花蓮港區高塔，不開放參觀。"}, {"id": 16, "name": "臺東燈塔", "county": "臺東縣臺東市", "region": "東部", "lat": 22.746, "lng": 121.187, "year": 1970, "height": 46.0, "range_nm": 25.0, "open": false, "features": "台東海濱高塔（塔高含地勢約略），不開放參觀。"}, {"id": 17, "name": "綠島燈塔", "county": "臺東縣綠島鄉", "region": "離島", "lat": 22.677, "lng": 121.467, "year": 1939, "height": 33.3, "range_nm": 25.0, "open": true, "features": "白色圓塔，中寮漁港旁，綠島地標。"}, {"id": 18, "name": "蘭嶼燈塔", "county": "臺東縣蘭嶼鄉", "region": "離島", "lat": 22.089, "lng": 121.505, "year": 1982, "height": 14.8, "range_nm": 26.1, "open": false, "features": "台灣海拔最高燈塔，園區不開放，可遠眺。"}, {"id": 19, "name": "漁翁島燈塔（西嶼）", "county": "澎湖縣西嶼鄉", "region": "離島", "lat": 23.561, "lng": 119.467, "year": 1875, "height": 11.0, "range_nm": 25.1, "open": true, "features": "台灣歷史最悠久燈塔之一，白牆黑頂，西嶼地標。"}, {"id": 20, "name": "目斗嶼燈塔", "county": "澎湖縣白沙鄉", "region": "離島", "lat": 23.786, "lng": 119.6, "year": 1899, "height": 39.0, "range_nm": 26.8, "open": false, "features": "澎湖北海，黑白相間鐵塔，登島不易、不開放。"}, {"id": 21, "name": "東吉嶼燈塔", "county": "澎湖縣望安鄉", "region": "離島", "lat": 23.258, "lng": 119.672, "year": 1911, "height": 24.4, "range_nm": 21.5, "open": true, "features": "南方四島東吉嶼，黑白相間圓塔，配合登島行程。"}, {"id": 22, "name": "花嶼燈塔", "county": "澎湖縣望安鄉", "region": "離島", "lat": 23.4, "lng": 119.324, "year": 1939, "height": 12.5, "range_nm": 19.6, "open": false, "features": "澎湖最西島嶼燈塔，不開放參觀。"}, {"id": 23, "name": "七美嶼燈塔", "county": "澎湖縣七美鄉", "region": "離島", "lat": 23.201, "lng": 119.437, "year": 1939, "height": 8.3, "range_nm": 13.7, "open": false, "features": "七美島南端白色小塔，園區不開放。"}, {"id": 24, "name": "查母嶼燈塔", "county": "澎湖縣湖西鄉", "region": "離島", "lat": 23.518, "lng": 119.672, "year": 1913, "height": 24.4, "range_nm": 25.1, "open": false, "features": "澎湖東海查母嶼，船隻航行標誌，不開放登島。"}, {"id": 25, "name": "東莒島燈塔", "county": "連江縣莒光鄉", "region": "離島", "lat": 25.974, "lng": 119.987, "year": 1872, "height": 19.5, "range_nm": 16.7, "open": true, "features": "花崗岩白塔，國定古蹟，東莒地標。"}, {"id": 26, "name": "東引島燈塔", "county": "連江縣東引鄉", "region": "離島", "lat": 26.365, "lng": 120.479, "year": 1904, "height": 14.2, "range_nm": 22.6, "open": true, "features": "白色圓塔與霧砲，東引地標，步道可達。"}, {"id": 27, "name": "烏坵嶼燈塔", "county": "金門縣烏坵鄉", "region": "離島", "lat": 24.987, "lng": 119.467, "year": 1874, "height": 19.5, "range_nm": 24.0, "open": false, "features": "軍事管制區，不開放參觀，請勿擅闖。"}, {"id": 28, "name": "北碇島燈塔（金門）", "county": "金門縣金沙鎮", "region": "離島", "lat": 24.499, "lng": 118.517, "year": 1937, "height": 16.3, "range_nm": 24.0, "open": false, "features": "金門外海北碇島，軍事管制，不開放。"}, {"id": 29, "name": "東椗島燈塔", "county": "金門縣金城鎮", "region": "離島", "lat": 24.316, "lng": 118.235, "year": 1871, "height": 19.5, "range_nm": 24.0, "open": false, "features": "金門外海東椗島，軍事管制，不開放。"}, {"id": 30, "name": "北椗島燈塔", "county": "連江縣北竿鄉", "region": "離島", "lat": 26.285, "lng": 120.018, "year": 1930, "height": 12.0, "range_nm": 20.0, "open": false, "features": "馬祖北竿外海，軍事管制，不開放。"}, {"id": 31, "name": "太平島燈塔", "county": "高雄市旗津區（南沙）", "region": "離島", "lat": 10.378, "lng": 114.365, "year": 2016, "height": 12.7, "range_nm": 22.0, "open": false, "features": "南沙太平島，軍事管制區，不開放參觀。"}, {"id": 32, "name": "彭佳嶼燈塔", "county": "基隆市中正區", "region": "離島", "lat": 25.63, "lng": 122.078, "year": 1909, "height": 26.2, "range_nm": 26.8, "open": false, "features": "台灣最北島嶼，氣象站與燈塔，登島管制不開放。"}, {"id": 33, "name": "棉花嶼燈塔", "county": "基隆市中正區", "region": "離島", "lat": 25.484, "lng": 122.096, "year": 1908, "height": 13.0, "range_nm": 20.0, "open": false, "features": "北方三島之一，自然保留區，不開放登島。"}, {"id": 34, "name": "龜山島燈塔", "county": "宜蘭縣頭城鎮", "region": "離島", "lat": 24.841, "lng": 121.953, "year": 1943, "height": 10.0, "range_nm": 14.0, "open": false, "features": "龜山島軍事管制，登島需申請，燈塔不開放。"}, {"id": 35, "name": "東沙島燈塔", "county": "高雄市旗津區（東沙）", "region": "離島", "lat": 20.7, "lng": 116.717, "year": 1989, "height": 15.0, "range_nm": 22.0, "open": false, "features": "東沙環礁國家公園，軍事管制，不開放。"}];
+
+let map=null,markers=[];
+function initMap(){const el=document.getElementById('map');
+ if(typeof L==='undefined'){el.innerHTML='🗺️ 地圖暫時無法載入（Leaflet CDN 連不上），下方清單與篩選仍可正常使用。';return false;}
+ map=L.map('map').setView([23.8,121],7);
+ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors',maxZoom:18}).addTo(map);return true;}
+function drawMarkers(list,label){if(!map)return;markers.forEach(m=>m.remove());markers=list.map(x=>L.marker([x.lat,x.lng]).addTo(map).bindPopup('<b>'+x.name+'</b><br>'+label(x)));}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function uniq(k){return [...new Set(DATA.map(x=>x[k]))];}
+function fillSelect(id,vals,all){const s=document.getElementById(id);s.innerHTML='<option value="">'+all+'</option>'+vals.map(v=>'<option>'+esc(v)+'</option>').join('');}
+function loadSet(key){try{return new Set(JSON.parse(localStorage.getItem(key)||'[]'));}catch(e){return new Set();}}
+function saveSet(key,set){try{localStorage.setItem(key,JSON.stringify([...set]));}catch(e){}}
+
+const stamps=loadSet('tw-lighthouses-stamps');
+function filterData(o){o=o||{};const q=(o.q||'').trim().toLowerCase();
+ let list=DATA.filter(x=>(o.open===undefined||o.open===null||o.open===''||x.open===(o.open===true||o.open==='1'))
+ &&(!o.region||x.region===o.region)&&(!q||(x.name+x.county+x.features).toLowerCase().includes(q)));
+ const s=o.sort||'year';
+ list=list.slice().sort((a,b)=>s==='height'?b.height-a.height:s==='range'?b.range_nm-a.range_nm:a.year-b.year);
+ return list;}
+function countBy(k){const m={};DATA.forEach(x=>m[x[k]]=(m[x[k]]||0)+1);return m;}
+function toggleStamp(id){stamps.has(id)?stamps.delete(id):stamps.add(id);saveSet('tw-lighthouses-stamps',stamps);render();return stamps.has(id);}
+function progress(){const pct=DATA.length?Math.round(stamps.size/DATA.length*100):0;
+ const badge=pct>=100?'🏆 燈塔大師：全台集滿！':pct>=50?'🥇 守燈人：已集滿一半':pct>=25?'🥈 航海者：四分之一達成':pct>0?'🥉 啟航者：第一座燈塔入手':'尚未集章，去拜訪第一座燈塔吧！';
+ return {done:stamps.size,total:DATA.length,pct,badge};}
+function current(){return {open:document.getElementById('f-open').value,region:document.getElementById('f-region').value,
+ sort:document.getElementById('f-sort').value,q:document.getElementById('f-q').value};}
+function render(){const list=filterData(current());
+ document.getElementById('count').textContent='顯示 '+list.length+' / '+DATA.length+' 座燈塔';
+ document.getElementById('cards').innerHTML=list.map(x=>'<article class="card"><span class="tag">'+(x.open?'✅ 開放參觀':'🚫 不開放')+'</span><span class="tag">'+esc(x.region)+'</span><h3>🗼 '+esc(x.name)+'</h3><div class="meta">📍 '+esc(x.county)+'・建於 '+x.year+' 年<br>塔高約 '+x.height+' 公尺・光程約 '+x.range_nm+' 浬</div><p>'+esc(x.features)+'</p><button data-id="'+x.id+'" class="'+(stamps.has(x.id)?'on':'')+'">'+(stamps.has(x.id)?'✔ 已集章':'集章')+'</button></article>').join('')||'<p>沒有符合條件的燈塔。</p>';
+ document.querySelectorAll('#cards button').forEach(b=>b.onclick=()=>toggleStamp(+b.dataset.id));
+ const p=progress();document.getElementById('prog').style.width=p.pct+'%';
+ document.getElementById('prog-text').textContent='已集章 '+p.done+' / '+p.total+' 座（'+p.pct+'%）';
+ document.getElementById('badge').textContent=p.badge;
+ drawMarkers(list,x=>(x.open?'開放參觀':'不開放')+'・'+x.year+' 年');}
+fillSelect('f-region',uniq('region'),'全部地區');
+['f-open','f-region','f-sort'].forEach(id=>document.getElementById(id).onchange=render);
+document.getElementById('f-q').oninput=render;
+document.getElementById('clear-stamps').onclick=()=>{stamps.clear();saveSet('tw-lighthouses-stamps',stamps);render();};
+const openN=DATA.filter(x=>x.open).length;
+document.getElementById('stats').innerHTML='<div class="stat"><b>'+DATA.length+'</b>收錄燈塔</div><div class="stat"><b>'+openN+'</b>開放參觀</div><div class="stat"><b>'+(DATA.length-openN)+'</b>不開放</div><div class="stat"><b>'+Math.min(...DATA.map(x=>x.year))+'</b>最古老年份</div>';
+initMap();render();
+window.__app={DATA,filterData,countBy,toggleStamp,progress,stamps};
+</script></body></html>
